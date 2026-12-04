@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api/client';
-import { ShieldAlert, Play } from 'lucide-react';
+import { SectionPanel, StatusBadge, mapRiskToStatus } from '../components/ui';
 
 export const EmergenciesPage: React.FC = () => {
   const [workflows, setWorkflows] = useState<any[]>([]);
@@ -29,63 +29,76 @@ export const EmergenciesPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-slate-900">Urgences & Orchestration Multi-Protocoles</h2>
-        <button
-          onClick={triggerDemoEmergency}
-          className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium"
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="lg:col-span-4">
+        <SectionPanel
+          title="Workflows d'Urgence"
+          noPadding
+          actions={
+            <button
+              onClick={triggerDemoEmergency}
+              className="w-full py-2 bg-red-600 hover:bg-red-700 text-white text-[11px] font-medium rounded transition-colors"
+            >
+              Simuler Urgence
+            </button>
+          }
         >
-          <Play className="w-4 h-4" /> Simuler une Urgence
-        </button>
+          <div className="border border-[var(--border-hairline)] overflow-hidden">
+            <div className="divide-y divide-[var(--border-hairline)] max-h-[520px] overflow-y-auto">
+              {workflows.map((wf) => (
+                <div
+                  key={wf.id}
+                  onClick={() => selectWorkflow(wf)}
+                  className={`p-3 cursor-pointer hover:bg-[var(--bg-subtle)] transition-colors ${selected?.id === wf.id ? 'bg-[#F0FDFA] border-l-2 border-l-[var(--accent-primary)]' : ''}`}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="font-mono text-[11px] font-semibold text-[#18181B]">{wf.id} ({wf.patientId})</span>
+                    <StatusBadge status={mapRiskToStatus(wf.status)} label={wf.status} />
+                  </div>
+                  <p className="text-xs text-[#52525B]">{wf.message}</p>
+                </div>
+              ))}
+              {workflows.length === 0 && (
+                <div className="p-4 text-xs text-[var(--text-muted)] text-center">Aucun workflow enregistré.</div>
+              )}
+            </div>
+          </div>
+        </SectionPanel>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3">
-          <h3 className="font-semibold text-slate-900 flex items-center gap-2">
-            <ShieldAlert className="w-5 h-5 text-red-600" /> Workflows d'Urgence
-          </h3>
-          {workflows.map((wf) => (
-            <div
-              key={wf.id}
-              onClick={() => selectWorkflow(wf)}
-              className={`p-3 rounded-lg border cursor-pointer transition-colors ${
-                selected?.id === wf.id ? 'border-teal-500 bg-teal-50' : 'border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex justify-between text-xs font-bold">
-                <span>{wf.id} ({wf.patientId})</span>
-                <span className="text-teal-700">{wf.status}</span>
-              </div>
-              <p className="text-xs text-slate-600 mt-1">{wf.message}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="lg:col-span-2 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-          <h3 className="font-semibold text-slate-900 mb-4">Timeline d'Exécution (SOAP → REST → GraphQL)</h3>
+      <div className="lg:col-span-8">
+        <SectionPanel title="Inspecteur de Triage" subtitle={selected ? `Workflow ${selected.id}` : 'Sélectionnez un workflow'}>
           {selected ? (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4 text-sm bg-slate-50 p-4 rounded-lg">
-                <div><span className="text-slate-500">Médecin assigné :</span> <strong>{selected.assignedDoctor}</strong></div>
-                <div><span className="text-slate-500">CNAM (SOAP) :</span> <strong>{selected.soapResult?.droitsOuverts ? 'Droits Ouverts' : 'Vérifié'}</strong></div>
+              <div className="grid grid-cols-2 gap-4 text-xs bg-[var(--bg-subtle)] border border-[var(--border-hairline)] p-3">
+                <div><span className="text-[var(--text-muted)]">Médecin assigné :</span> <strong className="text-[var(--text-primary)]">{selected.assignedDoctor}</strong></div>
+                <div><span className="text-[var(--text-muted)]">Couverture CNAM (SOAP) :</span> <strong className="text-[var(--text-primary)]">{selected.soapResult?.droitsOuverts ? 'Droits Ouverts' : 'Vérifié'}</strong></div>
               </div>
-              <div className="space-y-2">
-                {history.map((h) => (
-                  <div key={h.id} className="flex items-start gap-3 p-3 border border-slate-200 rounded-lg text-xs">
-                    <span className="px-2 py-0.5 rounded bg-teal-100 text-teal-800 font-bold">{h.step}</span>
-                    <div>
-                      <div className="font-semibold text-slate-800">{h.targetService} — {h.status}</div>
-                      <div className="text-slate-500 mt-0.5 break-all">{h.details}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <table className="w-full text-xs text-left border border-[var(--border-hairline)]">
+                <thead className="border-b border-[var(--border-hairline)]">
+                  <tr>
+                    <th className="px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Étape</th>
+                    <th className="px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Service Cible</th>
+                    <th className="px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Statut</th>
+                    <th className="px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Détails</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-hairline)]">
+                  {history.map((h) => (
+                    <tr key={h.id} className="hover:bg-[var(--bg-subtle)]">
+                      <td className="px-3 py-2 font-mono text-[11px] font-semibold text-[#0F766E]">{h.step}</td>
+                      <td className="px-3 py-2 text-[#52525B]">{h.targetService}</td>
+                      <td className="px-3 py-2"><StatusBadge status={h.status === 'SUCCESS' ? 'normal' : 'warning'} label={h.status} /></td>
+                      <td className="px-3 py-2 text-[var(--text-muted)] break-all">{h.details}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           ) : (
-            <p className="text-sm text-slate-500">Sélectionnez un workflow pour voir sa timeline.</p>
+            <p className="text-xs text-[var(--text-muted)] text-center pt-8">Sélectionnez un workflow à gauche pour consulter le détail des appels inter-services.</p>
           )}
-        </div>
+        </SectionPanel>
       </div>
     </div>
   );

@@ -1,31 +1,40 @@
 import React from 'react';
-import { Server } from 'lucide-react';
+import { SectionPanel, StatusBadge } from '../components/ui';
 
 const SERVICES = [
-  { name: 'API Gateway', tech: 'Spring Cloud Gateway', protocol: 'HTTP / WS', port: '8080' },
-  { name: 'soap-medical-service', tech: 'Java 21 + Spring-WS', protocol: 'SOAP 1.1 (XML/WSDL)', port: '8081' },
-  { name: 'rest-patient-service', tech: 'Java 21 + Spring Boot', protocol: 'REST (JSON/OpenAPI)', port: '8082' },
-  { name: 'graphql-medical-service', tech: 'Python + FastAPI + Strawberry', protocol: 'GraphQL (SDL)', port: '8083' },
-  { name: 'grpc-telemetry-service', tech: 'Python + grpcio + Protobuf', protocol: 'gRPC + WS Bridge', port: '50051 / 8084' },
-  { name: 'healthcare-orchestrator', tech: 'Python + FastAPI', protocol: 'REST + Multi-Protocoles', port: '8085' },
+  { name: 'api-gateway', tech: 'Java 21 • Spring Cloud Gateway', protocol: 'HTTP / WebSocket', port: '8080 (hôte 8090)' },
+  { name: 'soap-medical-service', tech: 'Java 21 • Spring-WS • PostgreSQL', protocol: 'SOAP 1.1 (XML/WSDL)', port: '8081' },
+  { name: 'rest-patient-service', tech: 'Java 21 • Spring Data JPA • PostgreSQL', protocol: 'REST (JSON/OpenAPI)', port: '8082' },
+  { name: 'graphql-medical-service', tech: 'Python 3.12 • FastAPI • Strawberry', protocol: 'GraphQL (SDL)', port: '8083' },
+  { name: 'grpc-telemetry-service', tech: 'Python 3.12 • grpcio • Redis', protocol: 'gRPC + WS Bridge', port: '50051 / 8084' },
+  { name: 'healthcare-orchestrator', tech: 'Python 3.12 • FastAPI • PostgreSQL', protocol: 'REST + Multi-Protocoles', port: '8085 (hôte 8095)' },
 ];
 
 export const ArchitecturePage: React.FC = () => (
-  <div className="space-y-6">
-    <h2 className="text-2xl font-bold text-slate-900">Architecture & Microservices</h2>
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      {SERVICES.map((s) => (
-        <div key={s.name} className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-bold text-slate-900 flex items-center gap-2">
-              <Server className="w-4 h-4 text-teal-600" /> {s.name}
-            </span>
-            <span className="px-2 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-700 font-semibold">UP</span>
-          </div>
-          <p className="text-sm text-slate-600">{s.tech}</p>
-          <p className="text-xs text-slate-500 mt-1">Protocole : <strong>{s.protocol}</strong> • Port : {s.port}</p>
-        </div>
-      ))}
+  <SectionPanel title="Inventaire des Microservices & Protocoles" subtitle="Architecture Orientée Services (SOA)" noPadding>
+    <div className="overflow-hidden">
+      <table className="w-full text-xs text-left">
+        <thead className="border-b border-[var(--border-hairline)]">
+          <tr>
+            <th className="px-4 py-3 font-label text-[var(--text-muted)]">Service</th>
+            <th className="px-4 py-3 font-label text-[var(--text-muted)]">Stack Technique</th>
+            <th className="px-4 py-3 font-label text-[var(--text-muted)]">Protocole</th>
+            <th className="px-4 py-3 font-label text-[var(--text-muted)] tabular-nums">Port</th>
+            <th className="px-4 py-3 font-label text-[var(--text-muted)]">État</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[var(--border-hairline)]">
+          {SERVICES.map((s) => (
+            <tr key={s.name} className="hover:bg-[var(--bg-subtle)]">
+              <td className="px-4 py-2.5 font-mono font-semibold text-[var(--text-primary)]">{s.name}</td>
+              <td className="px-4 py-2.5 text-[#52525B]">{s.tech}</td>
+              <td className="px-4 py-2.5 font-medium text-[var(--text-primary)]">{s.protocol}</td>
+              <td className="px-4 py-2.5 tabular-nums text-[#52525B]">{s.port}</td>
+              <td className="px-4 py-2.5"><StatusBadge status="normal" label="UP" /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
-  </div>
+  </SectionPanel>
 );

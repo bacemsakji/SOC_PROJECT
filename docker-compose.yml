@@ -150,7 +150,7 @@ services:
   healthcare-orchestrator:
     build: ./healthcare-orchestrator
     ports:
-      - "8085:8085"
+      - "8095:8085"
     environment:
       ORCHESTRATOR_DB_HOST: postgres-orchestrator
       POSTGRES_USER: ${POSTGRES_USER:-healthcare}
@@ -168,7 +168,7 @@ services:
   api-gateway:
     build: ./api-gateway
     ports:
-      - "8080:8080"
+      - "8090:8080"
     environment:
       SOAP_SERVICE_URL: http://soap-medical-service:8081
       REST_SERVICE_URL: http://rest-patient-service:8082

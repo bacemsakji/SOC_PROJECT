@@ -1,90 +1,106 @@
 import React, { useEffect, useState } from 'react';
 import { api, soapVerifyCNAM } from '../api/client';
-import { ShieldCheck } from 'lucide-react';
+import { SectionPanel, StatusBadge } from '../components/ui';
 
 export const PatientsPage: React.FC = () => {
   const [patients, setPatients] = useState<any[]>([]);
+  const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<any | null>(null);
-  const [cnamResult, setCnamResult] = useState<string>('');
+  const [cnamResult, setCnamResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     api.get('/api/patients').then((res) => setPatients(res.data.content || [])).catch(() => {});
   }, []);
 
   const verifyCnam = async (patientCode: string) => {
-    setCnamResult('Vérification SOAP en cours...');
+    setCnamResult({ ok: true, text: 'Vérification SOAP en cours...' });
     try {
       const xml = await soapVerifyCNAM(patientCode, 'CNAM-TN-2026-001', 'ACT-URG-99');
       const match = String(xml).match(/<[^>]*droitsOuverts[^>]*>(.*?)<\/[^>]*droitsOuverts>/);
       const taux = String(xml).match(/<[^>]*tauxRemboursement[^>]*>(.*?)<\/[^>]*tauxRemboursement>/);
-      setCnamResult(
-        match?.[1] === 'true'
-          ? `Droits CNAM ouverts (Simulé) — Taux: ${taux?.[1] || '80'}%`
-          : 'Droits non ouverts ou code vignette invalide (Simulé)'
-      );
+      const open = match?.[1] === 'true';
+      setCnamResult({
+        ok: open,
+        text: open
+          ? `Droits CNAM ouverts (Simulé) — Taux : ${taux?.[1] || '80'}%`
+          : 'Droits non ouverts ou vignette invalide (Simulé)',
+      });
     } catch {
-      setCnamResult('Erreur lors de l’appel SOAP');
+      setCnamResult({ ok: false, text: 'Erreur lors de l’appel SOAP' });
     }
   };
 
-  return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-slate-900">Gestion des Patients (REST + SOAP CNAM)</h2>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-          <table className="w-full text-sm text-left">
-            <thead className="text-xs text-slate-500 uppercase bg-slate-50">
-              <tr>
-                <th className="px-4 py-3">Code</th>
-                <th className="px-4 py-3">Nom Complet</th>
-                <th className="px-4 py-3">Département</th>
-                <th className="px-4 py-3">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {patients.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-mono text-xs">{p.patientCode}</td>
-                  <td className="px-4 py-3 font-medium">{p.fullName}</td>
-                  <td className="px-4 py-3">{p.department}</td>
-                  <td className="px-4 py-3">
-                    <button
-                      onClick={() => { setSelected(p); setCnamResult(''); }}
-                      className="text-teal-600 hover:underline font-medium"
-                    >
-                      Détails
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+  const filtered = patients.filter((p) =>
+    p.fullName.toLowerCase().includes(search.toLowerCase()) ||
+    p.patientCode.toLowerCase().includes(search.toLowerCase())
+  );
 
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-          <h3 className="text-lg font-semibold text-slate-900 mb-4">Profil Patient</h3>
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="lg:col-span-5">
+        <SectionPanel title="Répertoire des Patients (REST)" noPadding>
+          <div className="border border-[var(--border-hairline)] overflow-hidden">
+            <table className="w-full text-xs text-left">
+              <thead className="border-b border-[var(--border-hairline)]">
+                <tr>
+                  <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Code</th>
+                  <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Nom Complet</th>
+                  <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Âge</th>
+                  <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Département</th>
+                  <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-hairline)]">
+                {filtered.map((p) => (
+                  <tr
+                    key={p.id}
+                    onClick={() => { setSelected(p); setCnamResult(null); }}
+                    className={`cursor-pointer hover:bg-[var(--bg-subtle)] transition-colors ${selected?.id === p.id ? 'bg-[#F0FDFA] border-l-2 border-l-[var(--accent-primary)]' : ''}`}
+                  >
+                    <td className="px-4 py-2.5 font-mono text-[11px] text-[#52525B]">{p.patientCode}</td>
+                    <td className="px-4 py-2.5 font-medium text-[var(--text-primary)]">{p.fullName}</td>
+                    <td className="px-4 py-2.5 tabular-nums text-[#52525B]">{p.age} ans</td>
+                    <td className="px-4 py-2.5 text-[#52525B]">{p.department}</td>
+                    <td className="px-4 py-2.5 text-right">
+                      <span className="text-[#0F766E] font-medium hover:bg-[#F0FDFA] hover:rounded px-1 py-0.5">Consulter</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </SectionPanel>
+      </div>
+
+      <div className="lg:col-span-7">
+        <SectionPanel title="Dossier & Couverture CNAM" subtitle={selected ? selected.patientCode : 'Aucun patient sélectionné'}>
           {selected ? (
-            <div className="space-y-3 text-sm">
-              <p><span className="text-slate-500">Nom :</span> <strong>{selected.fullName}</strong></p>
-              <p><span className="text-slate-500">Âge / Sexe :</span> {selected.age} ans ({selected.gender})</p>
-              <p><span className="text-slate-500">Adresse :</span> {selected.address}</p>
-              <p><span className="text-slate-500">Contact urgence :</span> {selected.emergencyContactName} ({selected.emergencyContactPhone})</p>
+            <div className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-y-2 border-b border-[var(--border-hairline)] pb-3">
+                <span className="text-[var(--text-muted)]">Nom complet</span><span className="font-medium text-[var(--text-primary)]">{selected.fullName}</span>
+                <span className="text-[var(--text-muted)]">Âge / Sexe</span><span className="tabular-nums text-[#52525B]">{selected.age} ans ({selected.gender})</span>
+                <span className="text-[var(--text-muted)]">Groupe sanguin</span><span className="font-medium">{selected.bloodType || '—'}</span>
+                <span className="text-[var(--text-muted)]">Adresse</span><span>{selected.address}</span>
+                <span className="text-[var(--text-muted)]">Contact urgence</span><span>{selected.emergencyContactName} ({selected.emergencyContactPhone})</span>
+              </div>
+
               <button
                 onClick={() => verifyCnam(selected.patientCode)}
-                className="mt-3 w-full flex items-center justify-center gap-2 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium"
+                className="w-full py-2 bg-[var(--accent-primary)] text-white text-xs font-medium rounded hover:bg-teal-700 transition-colors"
               >
-                <ShieldCheck className="w-4 h-4" /> Vérifier Droits CNAM (SOAP)
+                Vérifier Droits CNAM (SOAP)
               </button>
+
               {cnamResult && (
-                <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-800">
-                  {cnamResult}
+                <div className="pt-1">
+                  <StatusBadge status={cnamResult.ok ? 'normal' : 'warning'} label={cnamResult.text} />
                 </div>
               )}
             </div>
           ) : (
-            <p className="text-sm text-slate-500">Sélectionnez un patient pour voir son dossier.</p>
+            <p className="text-xs text-[var(--text-muted)]">Sélectionnez un patient dans le répertoire pour afficher son dossier.</p>
           )}
-        </div>
+        </SectionPanel>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { HeartPulse, Lock, Mail } from 'lucide-react';
+import { HeartPulse } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('doctor@smarthealth.tn');
@@ -27,66 +27,76 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  const fillDemo = (e: string, p: string) => {
+    setEmail(e);
+    setPassword(p);
+  };
+
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-lg border border-slate-200 p-8">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="p-2.5 bg-teal-50 rounded-xl">
-            <HeartPulse className="w-8 h-8 text-teal-600" />
-          </div>
+    <div className="min-h-screen bg-[#f1f5f9] flex flex-col justify-center items-center p-6">
+      <div className="w-full max-w-md bg-white border border-slate-200 rounded-md shadow-sm">
+        <div className="px-6 py-5 border-b border-emerald-900 bg-[#064e3b] flex items-center gap-3 rounded-t-md">
+          <HeartPulse className="w-6 h-6 text-emerald-300 shrink-0" />
           <div>
-            <h1 className="text-xl font-bold text-slate-900">Smart Healthcare</h1>
-            <p className="text-sm text-slate-500">Hôpital Connecté & Suivi à Domicile</p>
+            <h1 className="text-base font-semibold text-white">Smart Healthcare HIS</h1>
+            <p className="text-xs text-emerald-200">Système d'Information Hospitalier • CHU Connecté</p>
           </div>
         </div>
 
-        {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
-            {error}
-          </div>
-        )}
+        <div className="p-6">
+          {error && (
+            <div className="mb-4 px-3.5 py-2.5 rounded bg-red-50 border border-red-200 text-red-700 text-sm">
+              {error}
+            </div>
+          )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">Adresse email</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none"
+                className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded focus:border-emerald-700 focus:ring-1 focus:ring-emerald-700 outline-none"
                 required
               />
             </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Mot de passe</label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">Mot de passe</label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none"
+                className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded focus:border-emerald-700 focus:ring-1 focus:ring-emerald-700 outline-none"
                 required
               />
             </div>
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-medium rounded-lg transition-colors"
-          >
-            {loading ? 'Connexion...' : 'Se connecter'}
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-2.5 bg-[#064e3b] hover:bg-emerald-800 text-white text-sm font-medium rounded transition-colors"
+            >
+              {loading ? 'Connexion en cours...' : 'Se connecter'}
+            </button>
+          </form>
 
-        <div className="mt-6 pt-5 border-t border-slate-200 text-xs text-slate-500 space-y-1">
-          <p className="font-semibold text-slate-700">Comptes de démonstration :</p>
-          <p>Admin : <code>admin@smarthealth.tn</code> / <code>Admin123!</code></p>
-          <p>Médecin : <code>doctor@smarthealth.tn</code> / <code>Doctor123!</code></p>
-          <p>Patient : <code>patient@smarthealth.tn</code> / <code>Patient123!</code></p>
+          <div className="mt-6 pt-4 border-t border-slate-200 text-xs text-slate-600 space-y-2">
+            <div className="font-semibold text-slate-800">Comptes de démonstration (cliquer pour remplir) :</div>
+            <div className="grid grid-cols-3 gap-2">
+              <button type="button" onClick={() => fillDemo('admin@smarthealth.tn', 'Admin123!')} className="px-2.5 py-1.5 border border-slate-200 rounded hover:bg-slate-50 text-left">
+                <div className="font-semibold text-slate-800">Admin</div>
+                <div className="text-[11px] text-slate-500 truncate">admin@...</div>
+              </button>
+              <button type="button" onClick={() => fillDemo('doctor@smarthealth.tn', 'Doctor123!')} className="px-2.5 py-1.5 border border-slate-200 rounded hover:bg-slate-50 text-left">
+                <div className="font-semibold text-slate-800">Médecin</div>
+                <div className="text-[11px] text-slate-500 truncate">doctor@...</div>
+              </button>
+              <button type="button" onClick={() => fillDemo('patient@smarthealth.tn', 'Patient123!')} className="px-2.5 py-1.5 border border-slate-200 rounded hover:bg-slate-50 text-left">
+                <div className="font-semibold text-slate-800">Patient</div>
+                <div className="text-[11px] text-slate-500 truncate">patient@...</div>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
