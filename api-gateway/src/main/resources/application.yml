@@ -1,0 +1,50 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+      routes:
+        - id: soap-medical-service
+          uri: ${SOAP_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/soap/**
+        - id: rest-patient-service
+          uri: ${REST_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/auth/**,/api/patients/**,/api/appointments/**,/api/prescriptions/**,/api/doctors/**,/api/departments/**,/swagger-ui/**,/v3/api-docs/**
+        - id: graphql-medical-service
+          uri: ${GRAPHQL_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/graphql,/graphql/**
+        - id: grpc-telemetry-bridge
+          uri: ${GRPC_HTTP_BRIDGE_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/telemetry/**,/ws/**
+        - id: healthcare-orchestrator
+          uri: ${ORCHESTRATOR_SERVICE_URL:http://localhost:8085}
+          predicates:
+            - Path=/api/workflows/**
+
+jwt:
+  secret: ${JWT_SECRET:SmartHealthcareSuperSecretKeyForJWTTokenGeneration20262027MustBeLongEnough}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway

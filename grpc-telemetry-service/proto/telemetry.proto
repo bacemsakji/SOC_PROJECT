@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package telemetry;
+
+service TelemetryService {
+  rpc SendVitalSigns(VitalSignsRequest) returns (TelemetryResponse);
+  rpc StreamVitalSigns(stream VitalSignsRequest) returns (stream TelemetryResponse);
+  rpc SubscribeToAlerts(AlertSubscription) returns (stream MedicalAlert);
+  rpc GetPatientTelemetry(PatientTelemetryRequest) returns (TelemetryHistory);
+}
+
+message VitalSignsRequest {
+  string patient_id = 1;
+  string device_id = 2;
+  double heart_rate = 3;
+  int32 systolic_bp = 4;
+  int32 diastolic_bp = 5;
+  double oxygen_saturation = 6;
+  double body_temperature = 7;
+  double respiratory_rate = 8;
+  string timestamp = 9;
+}
+
+message TelemetryResponse {
+  bool accepted = 1;
+  bool alert_triggered = 2;
+  string alert_severity = 3;
+  string alert_message = 4;
+}
+
+message AlertSubscription {
+  string client_id = 1;
+}
+
+message MedicalAlert {
+  string alert_id = 1;
+  string patient_id = 2;
+  string device_id = 3;
+  string alert_type = 4;
+  string severity = 5;
+  string message = 6;
+  string timestamp = 7;
+}
+
+message PatientTelemetryRequest {
+  string patient_id = 1;
+  int32 limit = 2;
+}
+
+message TelemetryHistory {
+  string patient_id = 1;
+  repeated VitalSignsRequest records = 2;
+}

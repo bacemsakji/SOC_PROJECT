@@ -1,0 +1,207 @@
+services:
+  postgres-soap:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-healthcare}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-healthcare_pass}
+      POSTGRES_DB: soap_db
+    volumes:
+      - soap_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-healthcare} -d soap_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smart-healthcare-net
+
+  postgres-rest:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-healthcare}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-healthcare_pass}
+      POSTGRES_DB: rest_db
+    volumes:
+      - rest_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-healthcare} -d rest_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smart-healthcare-net
+
+  postgres-graphql:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-healthcare}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-healthcare_pass}
+      POSTGRES_DB: graphql_db
+    volumes:
+      - graphql_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-healthcare} -d graphql_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smart-healthcare-net
+
+  postgres-orchestrator:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-healthcare}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-healthcare_pass}
+      POSTGRES_DB: orchestrator_db
+    volumes:
+      - orchestrator_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-healthcare} -d orchestrator_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smart-healthcare-net
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smart-healthcare-net
+
+  soap-medical-service:
+    build: ./soap-medical-service
+    ports:
+      - "8081:8081"
+    environment:
+      SOAP_DB_HOST: postgres-soap
+      POSTGRES_USER: ${POSTGRES_USER:-healthcare}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-healthcare_pass}
+    depends_on:
+      postgres-soap:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - smart-healthcare-net
+
+  rest-patient-service:
+    build: ./rest-patient-service
+    ports:
+      - "8082:8082"
+    environment:
+      REST_DB_HOST: postgres-rest
+      POSTGRES_USER: ${POSTGRES_USER:-healthcare}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-healthcare_pass}
+      JWT_SECRET: ${JWT_SECRET:-SmartHealthcareSuperSecretKeyForJWTTokenGeneration20262027MustBeLongEnough}
+    depends_on:
+      postgres-rest:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - smart-healthcare-net
+
+  graphql-medical-service:
+    build: ./graphql-medical-service
+    ports:
+      - "8083:8083"
+    environment:
+      GRAPHQL_DB_HOST: postgres-graphql
+      POSTGRES_USER: ${POSTGRES_USER:-healthcare}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-healthcare_pass}
+    depends_on:
+      postgres-graphql:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - smart-healthcare-net
+
+  grpc-telemetry-service:
+    build: ./grpc-telemetry-service
+    ports:
+      - "50051:50051"
+      - "8084:8084"
+    environment:
+      REDIS_HOST: redis
+      ORCHESTRATOR_SERVICE_URL: http://healthcare-orchestrator:8085
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - smart-healthcare-net
+
+  iot-simulator:
+    build: ./grpc-telemetry-service
+    command: ["python", "iot_simulator.py"]
+    environment:
+      GRPC_SERVICE_HOST: grpc-telemetry-service
+      GRPC_SERVICE_PORT: "50051"
+      SIMULATOR_INTERVAL_SEC: "4.0"
+    depends_on:
+      - grpc-telemetry-service
+    restart: unless-stopped
+    networks:
+      - smart-healthcare-net
+
+  healthcare-orchestrator:
+    build: ./healthcare-orchestrator
+    ports:
+      - "8085:8085"
+    environment:
+      ORCHESTRATOR_DB_HOST: postgres-orchestrator
+      POSTGRES_USER: ${POSTGRES_USER:-healthcare}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-healthcare_pass}
+      SOAP_SERVICE_URL: http://soap-medical-service:8081
+      REST_SERVICE_URL: http://rest-patient-service:8082
+      GRAPHQL_SERVICE_URL: http://graphql-medical-service:8083
+    depends_on:
+      postgres-orchestrator:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - smart-healthcare-net
+
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      SOAP_SERVICE_URL: http://soap-medical-service:8081
+      REST_SERVICE_URL: http://rest-patient-service:8082
+      GRAPHQL_SERVICE_URL: http://graphql-medical-service:8083
+      GRPC_HTTP_BRIDGE_URL: http://grpc-telemetry-service:8084
+      ORCHESTRATOR_SERVICE_URL: http://healthcare-orchestrator:8085
+      JWT_SECRET: ${JWT_SECRET:-SmartHealthcareSuperSecretKeyForJWTTokenGeneration20262027MustBeLongEnough}
+    depends_on:
+      - soap-medical-service
+      - rest-patient-service
+      - graphql-medical-service
+      - grpc-telemetry-service
+      - healthcare-orchestrator
+    restart: unless-stopped
+    networks:
+      - smart-healthcare-net
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+    networks:
+      - smart-healthcare-net
+
+volumes:
+  soap_pgdata:
+  rest_pgdata:
+  graphql_pgdata:
+  orchestrator_pgdata:
+
+networks:
+  smart-healthcare-net:
+    driver: bridge

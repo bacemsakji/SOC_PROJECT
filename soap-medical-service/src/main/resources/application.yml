@@ -1,0 +1,27 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: soap-medical-service
+  datasource:
+    url: jdbc:postgresql://${SOAP_DB_HOST:localhost}:${SOAP_DB_PORT:5432}/${SOAP_DB_NAME:soap_db}
+    username: ${POSTGRES_USER:healthcare}
+    password: ${POSTGRES_PASSWORD:healthcare_pass}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always

@@ -1,0 +1,37 @@
+server:
+  port: ${SERVER_PORT:8082}
+
+spring:
+  application:
+    name: rest-patient-service
+  datasource:
+    url: jdbc:postgresql://${REST_DB_HOST:localhost}:${REST_DB_PORT:5432}/${REST_DB_NAME:rest_db}
+    username: ${POSTGRES_USER:healthcare}
+    password: ${POSTGRES_PASSWORD:healthcare_pass}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+jwt:
+  secret: ${JWT_SECRET:SmartHealthcareSuperSecretKeyForJWTTokenGeneration20262027MustBeLongEnough}
+  expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always

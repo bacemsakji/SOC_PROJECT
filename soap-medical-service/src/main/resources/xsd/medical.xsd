@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://smarthealthcare.com/soap/medical"
+           targetNamespace="http://smarthealthcare.com/soap/medical"
+           elementFormDefault="qualified">
+
+    <!-- 1. verifierDroitsCNAM -->
+    <xs:element name="verifierDroitsCNAMRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="identifiantPatient" type="xs:string"/>
+                <xs:element name="codeVignette" type="xs:string"/>
+                <xs:element name="codeActe" type="xs:string"/>
+                <xs:element name="datePrestation" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="verifierDroitsCNAMResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="droitsOuverts" type="xs:boolean"/>
+                <xs:element name="tauxRemboursement" type="xs:double"/>
+                <xs:element name="plafondCouverture" type="xs:double"/>
+                <xs:element name="montantRestant" type="xs:double"/>
+                <xs:element name="motifRefus" type="xs:string" minOccurs="0"/>
+                <xs:element name="regime" type="xs:string"/>
+                <xs:element name="avertissementSimulation" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- 2. emettreFeuilleDeSoins -->
+    <xs:element name="emettreFeuilleDeSoinsRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="patientId" type="xs:string"/>
+                <xs:element name="doctorId" type="xs:string"/>
+                <xs:element name="codeActe" type="xs:string"/>
+                <xs:element name="montant" type="xs:double"/>
+                <xs:element name="datePrestation" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="emettreFeuilleDeSoinsResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="numeroFeuille" type="xs:string"/>
+                <xs:element name="dateEmission" type="xs:string"/>
+                <xs:element name="statut" type="xs:string"/>
+                <xs:element name="montantRemboursable" type="xs:double"/>
+                <xs:element name="avertissementSimulation" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- 3. consulterHistorique -->
+    <xs:element name="consulterHistoriqueRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="identifiantPatient" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:complexType name="ConsultationCertifiee">
+        <xs:sequence>
+            <xs:element name="id" type="xs:long"/>
+            <xs:element name="dateConsultation" type="xs:string"/>
+            <xs:element name="diagnostic" type="xs:string"/>
+            <xs:element name="codeActe" type="xs:string"/>
+            <xs:element name="libelleActe" type="xs:string"/>
+            <xs:element name="medecin" type="xs:string"/>
+            <xs:element name="etablissement" type="xs:string"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:element name="consulterHistoriqueResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="identifiantPatient" type="xs:string"/>
+                <xs:element name="nomComplet" type="xs:string"/>
+                <xs:element name="consultations" type="tns:ConsultationCertifiee" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- 4. comparerGaranties -->
+    <xs:element name="comparerGarantiesRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="codeActe" type="xs:string"/>
+                <xs:element name="montantActe" type="xs:double"/>
+                <xs:element name="regimeA" type="xs:string"/>
+                <xs:element name="regimeB" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:complexType name="ScenarioCouverture">
+        <xs:sequence>
+            <xs:element name="regime" type="xs:string"/>
+            <xs:element name="tauxRemboursement" type="xs:double"/>
+            <xs:element name="montantRembourse" type="xs:double"/>
+            <xs:element name="resteACharge" type="xs:double"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:element name="comparerGarantiesResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="scenarioA" type="tns:ScenarioCouverture"/>
+                <xs:element name="scenarioB" type="tns:ScenarioCouverture"/>
+                <xs:element name="meilleurRegime" type="xs:string"/>
+                <xs:element name="economieEstimee" type="xs:double"/>
+                <xs:element name="avertissementSimulation" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+</xs:schema>
