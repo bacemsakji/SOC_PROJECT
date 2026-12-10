@@ -1,8 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { SectionPanel, StatusBadge, mapRiskToStatus } from '../components/ui';
 
+function formatClinicalStep(step: string, details: string): string {
+  try {
+    const data = JSON.parse(details);
+    if (step === 'VERIFYING_INSURANCE') {
+      return data.droitsOuverts
+        ? `Droits CNAM ouverts (${data.tauxRemboursement}% — ${data.regime})`
+        : 'Droits CNAM non vérifiés';
+    }
+    if (step === 'DISPATCHING_RESPONSE') {
+      return `Intervention planifiée pour ${data.patientName || 'le patient'} (${data.address || 'Domicile'}) — Médecin : ${data.assignedDoctor}`;
+    }
+    if (step === 'CONSOLIDATING_DATA') {
+      return 'Dossier patient mis à jour (niveau de risque CRITIQUE et alerte enregistrée)';
+    }
+  } catch {
+    // plain text details
+  }
+  return details;
+}
+
 export const EmergenciesPage: React.FC = () => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
   const [workflows, setWorkflows] = useState<any[]>([]);
   const [selected, setSelected] = useState<any | null>(null);
   const [history, setHistory] = useState<any[]>([]);
@@ -29,74 +52,69 @@ export const EmergenciesPage: React.FC = () => {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <div className="lg:col-span-4">
-        <SectionPanel
-          title="Workflows d'Urgence"
-          noPadding
-          actions={
-            <button
-              onClick={triggerDemoEmergency}
-              className="w-full py-2 bg-red-600 hover:bg-red-700 text-white text-[11px] font-medium rounded transition-colors"
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <SectionPanel
+        title="Urgences & Interventions"
+        noPadding
+        actions={
+          <button
+            onClick={triggerDemoEmergency}
+            className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded text-xs font-medium"
+          >
+            Simuler Urgence
+          </button>
+        }
+      >
+        <div className="divide-y divide-slate-100 max-h-[520px] overflow-y-auto">
+          {workflows.map((wf) => (
+            <div
+              key={wf.id}
+              onClick={() => selectWorkflow(wf)}
+              className={`p-3.5 cursor-pointer hover:bg-slate-50 ${selected?.id === wf.id ? 'bg-emerald-50/60' : ''}`}
             >
-              Simuler Urgence
-            </button>
-          }
-        >
-          <div className="border border-[var(--border-hairline)] overflow-hidden">
-            <div className="divide-y divide-[var(--border-hairline)] max-h-[520px] overflow-y-auto">
-              {workflows.map((wf) => (
-                <div
-                  key={wf.id}
-                  onClick={() => selectWorkflow(wf)}
-                  className={`p-3 cursor-pointer hover:bg-[var(--bg-subtle)] transition-colors ${selected?.id === wf.id ? 'bg-[#F0FDFA] border-l-2 border-l-[var(--accent-primary)]' : ''}`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-mono text-[11px] font-semibold text-[#18181B]">{wf.id} ({wf.patientId})</span>
-                    <StatusBadge status={mapRiskToStatus(wf.status)} label={wf.status} />
-                  </div>
-                  <p className="text-xs text-[#52525B]">{wf.message}</p>
-                </div>
-              ))}
-              {workflows.length === 0 && (
-                <div className="p-4 text-xs text-[var(--text-muted)] text-center">Aucun workflow enregistré.</div>
-              )}
+              <div className="flex items-center justify-between mb-1">
+                <span className="font-mono text-xs font-semibold text-slate-800">{wf.id} ({wf.patientId})</span>
+                <StatusBadge status={mapRiskToStatus(wf.status)} label={wf.status} />
+              </div>
+              <p className="text-sm text-slate-600">{wf.message}</p>
             </div>
-          </div>
-        </SectionPanel>
-      </div>
+          ))}
+        </div>
+      </SectionPanel>
 
-      <div className="lg:col-span-8">
-        <SectionPanel title="Inspecteur de Triage" subtitle={selected ? `Workflow ${selected.id}` : 'Sélectionnez un workflow'}>
+      <div className="lg:col-span-2">
+        <SectionPanel title="Suivi de Prise en Charge" subtitle={selected ? `Dossier ${selected.id}` : 'Sélectionnez une urgence'}>
           {selected ? (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4 text-xs bg-[var(--bg-subtle)] border border-[var(--border-hairline)] p-3">
-                <div><span className="text-[var(--text-muted)]">Médecin assigné :</span> <strong className="text-[var(--text-primary)]">{selected.assignedDoctor}</strong></div>
-                <div><span className="text-[var(--text-muted)]">Couverture CNAM (SOAP) :</span> <strong className="text-[var(--text-primary)]">{selected.soapResult?.droitsOuverts ? 'Droits Ouverts' : 'Vérifié'}</strong></div>
+              <div className="grid grid-cols-2 gap-4 text-sm bg-slate-50 border border-slate-200 p-3.5 rounded">
+                <div><span className="text-slate-500">Médecin assigné :</span> <strong className="text-slate-900">{selected.assignedDoctor}</strong></div>
+                <div><span className="text-slate-500">Couverture CNAM :</span> <strong className="text-slate-900">{selected.soapResult?.droitsOuverts ? 'Droits Ouverts' : 'Vérifié'}</strong></div>
               </div>
-              <table className="w-full text-xs text-left border border-[var(--border-hairline)]">
-                <thead className="border-b border-[var(--border-hairline)]">
+              <table className="w-full text-sm text-left border border-slate-200">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 text-xs">
                   <tr>
-                    <th className="px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Étape</th>
-                    <th className="px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Service Cible</th>
-                    <th className="px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Statut</th>
-                    <th className="px-3 py-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">Détails</th>
+                    <th className="px-3.5 py-2.5 font-medium">Étape</th>
+                    {isAdmin && <th className="px-3.5 py-2.5 font-medium">Service</th>}
+                    <th className="px-3.5 py-2.5 font-medium">Statut</th>
+                    <th className="px-3.5 py-2.5 font-medium">Résumé</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border-hairline)]">
+                <tbody className="divide-y divide-slate-100">
                   {history.map((h) => (
-                    <tr key={h.id} className="hover:bg-[var(--bg-subtle)]">
-                      <td className="px-3 py-2 font-mono text-[11px] font-semibold text-[#0F766E]">{h.step}</td>
-                      <td className="px-3 py-2 text-[#52525B]">{h.targetService}</td>
-                      <td className="px-3 py-2"><StatusBadge status={h.status === 'SUCCESS' ? 'normal' : 'warning'} label={h.status} /></td>
-                      <td className="px-3 py-2 text-[var(--text-muted)] break-all">{h.details}</td>
+                    <tr key={h.id}>
+                      <td className="px-3.5 py-2.5 font-mono text-xs font-semibold text-emerald-800">{h.step}</td>
+                      {isAdmin && <td className="px-3.5 py-2.5 text-xs text-slate-600">{h.targetService}</td>}
+                      <td className="px-3.5 py-2.5"><StatusBadge status={h.status === 'SUCCESS' ? 'normal' : 'warning'} label={h.status} /></td>
+                      <td className="px-3.5 py-2.5 text-slate-700">
+                        {isAdmin ? h.details : formatClinicalStep(h.step, h.details)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <p className="text-xs text-[var(--text-muted)] text-center pt-8">Sélectionnez un workflow à gauche pour consulter le détail des appels inter-services.</p>
+            <p className="text-sm text-slate-500">Sélectionnez une urgence à gauche pour consulter le suivi de prise en charge.</p>
           )}
         </SectionPanel>
       </div>
