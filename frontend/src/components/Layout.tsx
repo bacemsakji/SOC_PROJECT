@@ -22,7 +22,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/monitoring', label: 'Télémétrie IoT', icon: HeartPulse, roles: ['DOCTOR', 'ADMIN', 'PATIENT'], group: 'Surveillance' },
   { to: '/emergencies', label: 'Urgences & Workflows', icon: ShieldAlert, roles: ['DOCTOR', 'ADMIN'], group: 'Surveillance' },
   { to: '/portal', label: 'Portail Patient', icon: UserCheck, roles: ['PATIENT', 'ADMIN'], group: 'Patient' },
-  { to: '/architecture', label: 'État des Services', icon: Server, roles: ['ADMIN', 'DOCTOR'], group: 'Système' },
+  { to: '/architecture', label: 'État des Services', icon: Server, roles: ['ADMIN'], group: 'Système' },
 ];
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
